@@ -6,99 +6,130 @@ Selenium + TestNG automation framework for [automationexercise.com](https://auto
 
 ## Project Overview
 
-This project is an end-to-end test automation suite that validates registration, shopping cart, and login workflows on an e-commerce demo site. It runs as a **single continuous A-to-Z flow** in one browser session, making it easy to trace exactly where a failure occurs.
+This project automates six required test scenarios from the task PDF across **registration**, **login**, and **shopping cart** workflows on automationexercise.com.
 
-### Purpose
+The framework follows the Page Object Model (POM), keeps test data externalized, uses explicit waits only, and supports two execution modes:
 
-- Automate six required test scenarios (positive and negative)
-- Validate the full user journey: Sign Up → Registration → Cart → Login
-- Produce clear evidence through targeted screenshots and meaningful assertions
-- Follow Page Object Model, explicit waits, and externalized test data
-
-### Tech Stack
-
-| Tool | Purpose |
+| Mode | Purpose |
 |------|---------|
-| Java 23 | Programming language |
-| Selenium 4 | Browser automation |
-| TestNG 7 | Test framework and suite orchestration |
-| Maven | Build and dependency management |
-| WebDriverManager | Automatic ChromeDriver setup |
-| Page Object Model | Maintainable page-level abstractions |
+| **Independent Suite** | Production/CI mode — each test is fully self-contained |
+| **Sequential Suite** | Demonstration mode — one browser session covering the full user journey |
 
-### Project Structure
+---
+
+## Tech Stack
+
+| Technology | Version / Role |
+|------------|----------------|
+| Java | 23 |
+| Selenium | 4.x — browser automation |
+| TestNG | 7.x — test orchestration and reporting |
+| Maven | Build, dependency, and test execution |
+| WebDriverManager | Automatic ChromeDriver management |
+| Page Object Model | Separation of page actions and test logic |
+| Git + GitHub Actions | Version control and CI |
+
+---
+
+## Framework Architecture
 
 ```
-src/main/java/com/aimtech/
-  pages/       HomePage, SignupLoginPage, RegisterPage, ProductPage, CartPage
-  utils/       DriverManager, ConfigReader, TestSession, StepLogger, ExpectedMessages
+┌─────────────────────────────────────────────────────────────┐
+│                     TestNG Suite XML                        │
+│         testng-independent.xml  |  testng-sequential.xml  │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────┐
+│                        Listeners                            │
+│  BrowserSessionListener / SequentialBrowserSessionListener  │
+│  ScreenshotListener (reporting + one screenshot per test)   │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────┐
+│                      Test Classes                           │
+│   Independent: RegistrationTest, LoginTest, CartTest        │
+│   Sequential:  SequentialRegistration/Cart/LoginTest      │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────┐
+│                    Page Objects (POM)                       │
+│  HomePage, SignupLoginPage, RegisterPage, ProductPage,      │
+│  CartPage                                                   │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+┌──────────────────────────▼──────────────────────────────────┐
+│                         Utils                               │
+│  DriverManager, ConfigReader, ExpectedMessages, TestSession,│
+│  ScreenshotManager, TestCaseReport                          │
+└─────────────────────────────────────────────────────────────┘
+```
 
-src/test/java/com/aimtech/
-  tests/       RegistrationTest, CartTest, LoginTest
-  listeners/   BrowserSessionListener, ScreenshotListener
+**Design principles (per PDF):**
 
-src/main/resources/config.properties   Test data, URLs, expected messages
-src/test/resources/testng.xml          TestNG suite — runs all tests in sequence
+- Page Object Model for all UI interactions
+- No inter-test dependency in the Independent suite
+- Externalized test data in `config.properties`
+- Explicit waits only — no `Thread.sleep()`
+- `@BeforeMethod` / `@AfterMethod` browser lifecycle in Independent mode
+- Screenshot and structured reporting via TestNG listeners
+
+---
+
+## Project Structure
+
+```
+automation-exercise-suite/
+├── .github/workflows/ci.yml          # GitHub Actions CI pipeline
+├── pom.xml                           # Maven build configuration
+├── README.md
+│
+├── src/main/java/com/aimtech/
+│   ├── pages/                        # Page Object Model classes
+│   └── utils/                        # Framework utilities
+│
+├── src/main/resources/
+│   └── config.properties             # URLs, credentials, expected messages
+│
+├── src/test/java/com/aimtech/
+│   ├── tests/                        # Independent test classes
+│   ├── tests/sequential/             # Sequential E2E test classes
+│   ├── utils/TestFlowHelper.java     # Login test setup helper
+│   └── listeners/                    # TestNG listeners
+│
+├── src/test/resources/
+│   ├── testng-independent.xml        # Independent suite (CI default)
+│   └── testng-sequential.xml         # Sequential E2E suite
+│
+├── screenshots/
+│   ├── independent/                  # One screenshot per test (Independent)
+│   └── sequential/                   # One screenshot per test (Sequential)
+│
+└── target/surefire-reports/          # Maven TestNG HTML/XML reports
 ```
 
 ---
 
-## Test Scenarios (per PDF)
+## Test Scenarios (PDF Requirements)
 
-| ID | Type | Steps | Expected Result |
-|----|------|-------|-----------------|
-| TC-REG-02 | Negative | Leave mandatory fields blank (Password) → click Register | Validation error messages appear; user stays on Register page |
-| TC-REG-01 | Positive | Fill all required fields with valid data → click Register | Registration completes; success message displayed; user logged in |
-| TC-CART-01 | Positive | Browse product → Add to cart → open cart | Product appears with correct name, quantity (1), and price |
-| TC-CART-03 | Negative | Open cart → remove item | Item removed; cart shows empty message |
-| TC-LOG-02 | Negative | Enter incorrect email or password → click Log in | Error displayed; user remains on Login page |
-| TC-LOG-01 | Positive | Enter valid email and password → click Log in | User redirected to home page; account name visible in header |
+| ID | Type | Scenario |
+|----|------|----------|
+| TC-REG-01 | Positive | Successful registration with valid data |
+| TC-REG-02 | Negative | Registration fails with missing required fields |
+| TC-LOG-01 | Positive | Successful login with valid credentials |
+| TC-LOG-02 | Negative | Login fails with invalid credentials |
+| TC-CART-01 | Positive | Add a product to the cart |
+| TC-CART-03 | Negative | Remove a product from the cart |
 
-Expected messages are externalized in `config.properties` and referenced via `ExpectedMessages.java`.
+### Expected Results (PDF)
 
-### Site Adaptation
-
-automationexercise.com uses a two-step registration flow (Name/Email on the login page, then the Account Information form). Assertions validate the equivalent UI state:
-
-| PDF Expected | Site Behaviour Verified |
-|--------------|------------------------|
-| Your registration completed | Account Created success screen displayed |
-| Validation error / Missing field | HTML5 validation on missing Password field |
-| Login was unsuccessful | Login error message displayed; user not logged in |
-| Your Shopping Cart is empty! | Empty cart message displayed after item removal |
-
----
-
-## Test Strategy
-
-- **Single browser session** — browser opens once at suite start, closes after all tests finish
-- **Sequential A-to-Z flow** — tests run in fixed order with `dependsOnMethods` chaining
-- **Page Object Model** — locators and page actions separated from test logic
-- **Externalized test data** — credentials and inputs in `config.properties`
-- **Explicit waits only** — no `Thread.sleep()` in the framework
-- **Meaningful assertions** — descriptive failure messages on every assertion
-- **Screenshot on failure** — `ScreenshotListener` captures a screenshot when any test fails
-
----
-
-## Automation Flow (A to Z)
-
-All six scenarios execute in **one continuous browser session** via `testng.xml`. `BrowserSessionListener` opens the browser at suite start and closes it when all tests finish.
-
-| Step | Test | Action |
-|------|------|--------|
-| 1 | TC-REG-02 | Navigate to Sign Up/Login → enter Name + Email → fill Account Information without password → submit → verify validation error |
-| 2 | TC-REG-01 | Enter password on the same form → submit → verify success → click Continue → verify logged in |
-| 3 | TC-CART-01 | Navigate to Products → open product → add to cart → verify name, price, quantity |
-| 4 | TC-CART-03 | Remove product from cart → verify empty cart message |
-| 5 | TC-LOG-02 | Logout → enter invalid credentials → verify login error |
-| 6 | TC-LOG-01 | Enter registered credentials → verify logged in and account name in header |
-
-```
-Sign Up → Registration (negative → positive) → Cart (add → remove) → Login (negative → positive)
-```
-
-Tests are chained with `dependsOnMethods`. If any step fails, subsequent steps are skipped and the failure point is visible in the TestNG report.
+| Test Case | Expected Result |
+|-----------|-----------------|
+| **TC-REG-02** | Validation error message displayed; user remains on registration page |
+| **TC-REG-01** | Registration completed successfully; account created successfully |
+| **TC-LOG-02** | Login error message displayed; user remains on login page |
+| **TC-LOG-01** | User redirected successfully; account name displayed in header |
+| **TC-CART-01** | Product appears in cart with correct name, quantity (1), and price |
+| **TC-CART-03** | Product removed successfully; cart empty message displayed |
 
 ---
 
@@ -109,9 +140,8 @@ Tests are chained with `dependsOnMethods`. If any step fails, subsequent steps a
 | JDK | 17+ (project targets Java 23) |
 | Maven | 3.8+ |
 | Google Chrome | Latest stable |
-| IntelliJ IDEA | Optional — for IDE-based execution |
 
-Verify your setup:
+Verify installation:
 
 ```bash
 java -version
@@ -120,45 +150,208 @@ mvn -version
 
 ---
 
-## How to Run
+## Installation Steps
 
-### Option 1 — Maven (recommended)
+1. **Clone the repository**
 
-From the project root:
+   ```bash
+   git clone https://github.com/Ahmed4474/automation-exercise-suite.git
+   cd automation-exercise-suite
+   ```
+
+2. **Build the project**
+
+   ```bash
+   mvn clean compile test-compile
+   ```
+
+3. **Run tests** (see [How to Run Tests](#how-to-run-tests))
+
+No manual ChromeDriver download is required — WebDriverManager handles driver setup automatically.
+
+---
+
+## Configuration
+
+All test data and expected messages are in `src/main/resources/config.properties`:
+
+| Key | Purpose |
+|-----|---------|
+| `base.url` | Application under test |
+| `valid.*` | Registration and login test data |
+| `invalid.email` / `invalid.password` | Negative login credentials |
+| `expected.*` | PDF-aligned expected result messages |
+
+Update values in this file rather than hardcoding data in test methods.
+
+---
+
+## Execution Modes
+
+### Independent Suite
+
+| Aspect | Detail |
+|--------|--------|
+| Suite file | `src/test/resources/testng-independent.xml` |
+| Test classes | `RegistrationTest`, `LoginTest`, `CartTest` |
+| Browser | Fresh session per test (`@BeforeMethod` / `@AfterMethod`) |
+| Dependencies | None — no `dependsOnMethods` |
+| Prerequisites | Each test prepares only what its scenario requires |
+
+**Behavior:**
+
+- Each test is fully independent and can run individually
+- TC-REG-01 validates registration only
+- TC-LOG-01 registers its own user, logs out, then validates login
+- TC-LOG-02 and TC-REG-02 require no registration setup
+- Cart tests use guest cart flows with cart-only prerequisites
+
+### Sequential Suite
+
+| Aspect | Detail |
+|--------|--------|
+| Suite file | `src/test/resources/testng-sequential.xml` |
+| Test classes | `SequentialRegistrationTest`, `SequentialCartTest`, `SequentialLoginTest` |
+| Browser | Single session for the entire flow (`SequentialBrowserSessionListener`) |
+| Purpose | Demonstrates a complete end-to-end user journey |
+
+**Flow (one browser session):**
+
+| Step | Test | Action |
+|------|------|--------|
+| 1 | TC-REG-02 | Leave password blank → verify validation error on same form |
+| 2 | TC-REG-01 | Complete password on same form → register → Continue → stay logged in |
+| 3 | TC-CART-01 | While logged in, add product and verify cart |
+| 4 | TC-CART-03 | Remove product and verify empty cart |
+| 5 | Logout | Log out after cart scenarios |
+| 6 | TC-LOG-02 | Invalid login → verify error message |
+| 7 | TC-LOG-01 | Valid login with TC-REG-01 credentials → verify header |
+
+Steps are chained with `dependsOnMethods` so each step continues from the previous page state.
+
+---
+
+## How to Run Tests
+
+### Maven
+
+**Independent suite (default — used by CI):**
 
 ```bash
 mvn test
 ```
 
-Maven Surefire runs the full suite from `src/test/resources/testng.xml` automatically (configured in `pom.xml`).
+**Sequential end-to-end suite:**
 
-### Option 2 — TestNG suite file (IntelliJ IDEA)
+```bash
+mvn test -Dsurefire.suiteXmlFiles=src/test/resources/testng-sequential.xml
+```
 
-1. Open the project folder in IntelliJ (or open `pom.xml` as a Maven project)
-2. Use **Build → Rebuild Project** if prompted
-3. Right-click `src/test/resources/testng.xml`
-4. Select **Run 'testng.xml'**
+### IntelliJ IDEA
 
-This executes the full A-to-Z flow in one browser session.
+1. Open the project via `pom.xml` (Import as Maven project)
+2. Right-click a suite file → **Run**:
+   - `src/test/resources/testng-independent.xml`
+   - `src/test/resources/testng-sequential.xml`
+3. To run a single independent test, right-click any `@Test` method in `RegistrationTest`, `LoginTest`, or `CartTest`
+
+### TestNG
+
+Run either suite XML directly from your IDE TestNG configuration or via Maven Surefire.
 
 ---
 
-## Screenshots and Reporting
+## Reporting
 
-| Type | Location | When Captured |
-|------|----------|---------------|
-| Registration checkpoints (5) | `screenshots/checkpoints/` | Sign Up data entered, Account Information page, validation error, success message, Continue button |
-| Failure screenshots | `screenshots/failures/` | Automatically on any test failure |
-| Surefire reports | `target/surefire-reports/` | Generated after every `mvn test` run |
+### Console Logs
 
-Cart and login tests rely on assertions. Failure screenshots are captured automatically by `ScreenshotListener` if a test fails.
+Each main test case prints a structured report aligned with the PDF:
+
+```
+================================================================
+ TEST CASE ID : TC-REG-02
+ TEST         : TC-REG-02 — Registration Negative
+----------------------------------------------------------------
+ Action       : Registration fails with missing required fields
+----------------------------------------------------------------
+ Expected Result:
+   • Validation error message displayed.
+   • User remains on registration page.
+----------------------------------------------------------------
+ Actual Result:
+   • Validation error message displayed — Verified.
+   • User remains on registration page — Verified.
+----------------------------------------------------------------
+ RESULT       : PASSED
+ Screenshot   : screenshots/independent/TC-REG-02.png
+================================================================
+```
+
+On failure, the **Actual Result** section shows the assertion message from the test.
+
+### Surefire Reports
+
+After every Maven run, HTML and XML reports are generated at:
+
+```
+target/surefire-reports/
+```
+
+Each test appears with its `@Test(description)` label (e.g. `TC-REG-01: Successful registration with valid data`).
+
+---
+
+## Screenshot Strategy
+
+| Rule | Detail |
+|------|--------|
+| Count | **One screenshot per main test case** (~6 per suite run) |
+| Naming | Test case ID, e.g. `TC-REG-02.png` |
+| Timing | Captured at the end of each test (pass or fail) |
+| Cleanup | Target folder is cleared before each suite run |
+| No step screenshots | Clicks, transitions, and intermediate validations are not captured |
+
+### Folder Layout
+
+| Suite | Folder |
+|-------|--------|
+| Independent | `screenshots/independent/` |
+| Sequential | `screenshots/sequential/` |
+
+Screenshots from previous runs are **not** retained — only the current execution is kept.
+
+Auxiliary sequential steps (e.g. logout) are logged but do not produce a screenshot.
+
+---
+
+## GitHub Actions
+
+The CI workflow (`.github/workflows/ci.yml`) runs on every push and pull request to `main` / `master`:
+
+1. Checks out the repository
+2. Sets up Java 23 (Temurin) with Maven cache
+3. Installs Google Chrome
+4. Runs the **Independent suite** (`mvn test -B`)
+5. Uploads artifacts (even if tests fail):
+   - `surefire-reports` → `target/surefire-reports/`
+   - `screenshots-independent` → `screenshots/independent/`
+
+To inspect CI results, open the workflow run in GitHub → **Artifacts** to download reports and screenshots.
+
+The Sequential suite is run locally for demonstration; it is not part of the default CI job.
 
 ---
 
 ## Notes for Reviewers
 
-- Test data is in `src/main/resources/config.properties`
-- Unique emails are generated at runtime to avoid duplicate-account failures
-- Registration negative and positive tests run on the **same form** without re-navigation
-- Credentials from registration are shared with later tests via `TestSession`
-- Suite execution order in `testng.xml`: Registration → Cart → Login
+- Target site: [automationexercise.com](https://automationexercise.com)
+- Unique emails are generated at runtime to avoid duplicate account conflicts
+- Expected messages are externalized in `config.properties` and referenced via `ExpectedMessages`
+- Independent suite is the recommended mode for CI and individual test execution
+- Sequential suite demonstrates a realistic single-session user journey
+
+---
+
+## Repository
+
+**GitHub:** https://github.com/Ahmed4474/automation-exercise-suite.git

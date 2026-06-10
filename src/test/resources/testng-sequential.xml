@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<suite name="Sequential End-to-End Suite"
+       verbose="1"
+       preserve-order="true"
+       configfailurepolicy="continue">
+
+    <listeners>
+        <listener class-name="com.aimtech.listeners.SequentialBrowserSessionListener"/>
+        <listener class-name="com.aimtech.listeners.ScreenshotListener"/>
+    </listeners>
+
+    <test name="End-to-End Flow">
+        <classes>
+            <class name="com.aimtech.tests.sequential.SequentialRegistrationTest"/>
+            <class name="com.aimtech.tests.sequential.SequentialCartTest"/>
+            <class name="com.aimtech.tests.sequential.SequentialLoginTest"/>
+        </classes>
+    </test>
+
+</suite>

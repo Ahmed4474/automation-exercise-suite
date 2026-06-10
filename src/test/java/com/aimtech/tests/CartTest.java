@@ -10,9 +10,7 @@ import org.testng.annotations.Test;
 
 public class CartTest extends BaseTest {
 
-    @Test(description = "TC-CART-01: Add a product to the cart",
-            priority = 1,
-            dependsOnMethods = "com.aimtech.tests.RegistrationTest.testSuccessfulRegistration")
+    @Test(description = "TC-CART-01: Add a product to the cart")
     public void testAddProductToCart() {
         HomePage homePage = new HomePage(DriverManager.getDriver());
         homePage.navigateToProducts();
@@ -45,10 +43,16 @@ public class CartTest extends BaseTest {
         );
     }
 
-    @Test(description = "TC-CART-03: Remove a product from the cart",
-            priority = 2,
-            dependsOnMethods = "testAddProductToCart")
+    @Test(description = "TC-CART-03: Remove a product from the cart")
     public void testRemoveProductFromCart() {
+        HomePage homePage = new HomePage(DriverManager.getDriver());
+        homePage.navigateToProducts();
+
+        ProductPage productPage = new ProductPage(DriverManager.getDriver());
+        productPage.openFirstProduct();
+        productPage.clickAddToCart();
+        productPage.clickViewCart();
+
         CartPage cartPage = new CartPage(DriverManager.getDriver());
         cartPage.removeProduct();
 

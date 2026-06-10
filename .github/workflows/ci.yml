@@ -24,5 +24,21 @@ jobs:
 
       - uses: browser-actions/setup-chrome@v1
 
-      - name: Run tests
+      - name: Run independent test suite
         run: mvn test -B
+
+      - name: Upload Surefire reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+      - name: Upload independent screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-independent
+          path: screenshots/independent/
+          if-no-files-found: ignore

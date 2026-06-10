@@ -5,18 +5,16 @@ import com.aimtech.pages.SignupLoginPage;
 import com.aimtech.utils.ConfigReader;
 import com.aimtech.utils.DriverManager;
 import com.aimtech.utils.ExpectedMessages;
-import com.aimtech.utils.TestSession;
+import com.aimtech.utils.TestFlowHelper;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
 public class LoginTest extends BaseTest {
 
-    @Test(description = "TC-LOG-02: Login fails with invalid credentials",
-            priority = 1,
-            dependsOnMethods = "com.aimtech.tests.CartTest.testRemoveProductFromCart")
+    @Test(description = "TC-LOG-02: Login fails with invalid credentials")
     public void testLoginFailsWithInvalidCredentials() {
         HomePage homePage = new HomePage(DriverManager.getDriver());
-        homePage.clickLogout();
+        homePage.navigateToSignupLogin();
 
         SignupLoginPage signupLoginPage = new SignupLoginPage(DriverManager.getDriver());
         signupLoginPage.enterLoginDetails(
@@ -31,21 +29,20 @@ public class LoginTest extends BaseTest {
         );
         Assert.assertFalse(
                 homePage.isLoggedIn(),
-                "TC-LOG-02 FAILED: User should remain on the Login page and not be logged in."
+                "TC-LOG-02 FAILED: User should not be logged in after invalid credentials."
         );
     }
 
-    @Test(description = "TC-LOG-01: Successful login with valid credentials",
-            priority = 2,
-            dependsOnMethods = "testLoginFailsWithInvalidCredentials")
+    @Test(description = "TC-LOG-01: Successful login with valid credentials")
     public void testSuccessfulLogin() {
-        HomePage homePage = new HomePage(DriverManager.getDriver());
-        SignupLoginPage signupLoginPage = new SignupLoginPage(DriverManager.getDriver());
+        TestFlowHelper.RegisteredUser user =
+                TestFlowHelper.registerUserAndLogoutForLoginTest(DriverManager.getDriver());
 
-        signupLoginPage.enterLoginDetails(
-                TestSession.getRegisteredEmail(),
-                TestSession.getRegisteredPassword()
-        );
+        HomePage homePage = new HomePage(DriverManager.getDriver());
+        homePage.navigateToSignupLogin();
+
+        SignupLoginPage signupLoginPage = new SignupLoginPage(DriverManager.getDriver());
+        signupLoginPage.enterLoginDetails(user.getEmail(), user.getPassword());
         signupLoginPage.clickLogin();
 
         Assert.assertTrue(
@@ -53,7 +50,7 @@ public class LoginTest extends BaseTest {
                 "TC-LOG-01 FAILED: User is not logged in after valid login."
         );
         Assert.assertTrue(
-                homePage.getLoggedInText().contains(TestSession.getRegisteredName()),
+                homePage.getLoggedInText().contains(user.getName()),
                 "TC-LOG-01 FAILED: Account name is not visible in the header."
         );
     }

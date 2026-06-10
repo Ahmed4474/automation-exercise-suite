@@ -12,13 +12,9 @@ import org.testng.annotations.Test;
 
 public class RegistrationTest extends BaseTest {
 
-    /**
-     * TC-REG-02 (negative) then continues on the same form for TC-REG-01 (positive).
-     * No navigation back to Signup/Login between the two stages.
-     */
-    @Test(description = "TC-REG-02: Registration fails with missing required fields", priority = 1)
+    @Test(description = "TC-REG-02: Registration fails with missing required fields")
     public void testRegistrationFailsWithMissingFields() {
-        String uniqueEmail = "ahmed_" + System.currentTimeMillis() + "@mailinator.com";
+        String uniqueEmail = "negative_" + System.currentTimeMillis() + "@mailinator.com";
         String name = ConfigReader.get("valid.name");
 
         HomePage homePage = new HomePage(DriverManager.getDriver());
@@ -26,17 +22,12 @@ public class RegistrationTest extends BaseTest {
 
         SignupLoginPage signupLoginPage = new SignupLoginPage(DriverManager.getDriver());
         signupLoginPage.enterSignupDetails(name, uniqueEmail);
-        logCheckpoint("Sign Up — Name and Email entered");
-
+        logCheckpoint("TC-REG-02 — Sign Up Name and Email entered");
         signupLoginPage.clickSignup();
 
         RegisterPage registerPage = new RegisterPage(DriverManager.getDriver());
         registerPage.waitForAccountInformationForm();
-        logCheckpoint("Account Information page loaded");
-        Assert.assertTrue(
-                registerPage.isOnAccountInfoPage(),
-                "TC-REG-02 FAILED: Account Information form did not appear after Signup."
-        );
+        logCheckpoint("TC-REG-02 — Account Information page loaded");
 
         registerPage.fillAllFieldsExceptPassword(
                 ConfigReader.get("valid.dob.day"),
@@ -63,32 +54,47 @@ public class RegistrationTest extends BaseTest {
         Assert.assertTrue(
                 registerPage.isPasswordFieldValidationTriggered(),
                 "TC-REG-02 FAILED: Expected \"" + ExpectedMessages.validationErrorAppears()
-                        + "\" — \"" + ExpectedMessages.missingFieldValidation() + "\" was not shown for Password."
+                        + "\" — \"" + ExpectedMessages.missingFieldValidation() + "\" was not shown."
         );
         Assert.assertTrue(
                 registerPage.isOnAccountInfoPage(),
-                "TC-REG-02 FAILED: User should remain on the Register page."
+                "TC-REG-02 FAILED: User should remain on the registration page."
         );
-        logCheckpoint("TC-REG-02 — Missing password validation error");
-
-        TestSession.setRegisteredUser(
-                uniqueEmail,
-                ConfigReader.get("valid.password"),
-                name
-        );
+        logCheckpoint("TC-REG-02 — Validation error displayed");
     }
 
-    @Test(description = "TC-REG-01: Successful registration with valid data",
-            priority = 2,
-            dependsOnMethods = "testRegistrationFailsWithMissingFields")
+    @Test(description = "TC-REG-01: Successful registration with valid data")
     public void testSuccessfulRegistration() {
+        String uniqueEmail = "ahmed_" + System.currentTimeMillis() + "@mailinator.com";
         String password = ConfigReader.get("valid.password");
-        String name = TestSession.getRegisteredName();
+        String name = ConfigReader.get("valid.name");
+
+        HomePage homePage = new HomePage(DriverManager.getDriver());
+        homePage.navigateToSignupLogin();
+
+        SignupLoginPage signupLoginPage = new SignupLoginPage(DriverManager.getDriver());
+        signupLoginPage.enterSignupDetails(name, uniqueEmail);
+        logCheckpoint("TC-REG-01 — Sign Up Name and Email entered");
+        signupLoginPage.clickSignup();
 
         RegisterPage registerPage = new RegisterPage(DriverManager.getDriver());
-        HomePage homePage = new HomePage(DriverManager.getDriver());
-
-        registerPage.enterPassword(password);
+        registerPage.waitForAccountInformationForm();
+        registerPage.fillAllRequiredFields(
+                password,
+                ConfigReader.get("valid.dob.day"),
+                ConfigReader.get("valid.dob.month"),
+                ConfigReader.get("valid.dob.year"),
+                ConfigReader.get("valid.firstName"),
+                ConfigReader.get("valid.lastName"),
+                ConfigReader.get("valid.company"),
+                ConfigReader.get("valid.address1"),
+                ConfigReader.get("valid.address2"),
+                ConfigReader.get("valid.country"),
+                ConfigReader.get("valid.state"),
+                ConfigReader.get("valid.city"),
+                ConfigReader.get("valid.zipcode"),
+                ConfigReader.get("valid.mobile")
+        );
         registerPage.clickCreateAccount();
 
         Assert.assertTrue(
@@ -98,21 +104,6 @@ public class RegistrationTest extends BaseTest {
         );
         logCheckpoint("TC-REG-01 — Registration success message");
 
-        Assert.assertTrue(
-                registerPage.isContinueButtonDisplayed(),
-                "TC-REG-01 FAILED: Continue button was not displayed."
-        );
-        logCheckpoint("TC-REG-01 — Continue button displayed");
-
-        registerPage.clickContinue();
-
-        Assert.assertTrue(
-                homePage.isLoggedIn(),
-                "TC-REG-01 FAILED: User is not logged in after registration."
-        );
-        Assert.assertTrue(
-                homePage.getLoggedInText().contains(name),
-                "TC-REG-01 FAILED: Registered account name is not visible in the header."
-        );
+        TestSession.setRegisteredUser(uniqueEmail, password, name);
     }
 }

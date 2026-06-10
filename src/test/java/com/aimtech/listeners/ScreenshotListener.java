@@ -1,37 +1,83 @@
 package com.aimtech.listeners;
 
-import com.aimtech.utils.DriverManager;
-import org.openqa.selenium.OutputType;
-import org.openqa.selenium.TakesScreenshot;
-import org.openqa.selenium.WebDriverException;
+import com.aimtech.utils.ScreenshotManager;
+import com.aimtech.utils.TestCaseReport;
+import org.testng.IInvokedMethod;
+import org.testng.IInvokedMethodListener;
+import org.testng.ISuite;
+import org.testng.ISuiteListener;
 import org.testng.ITestListener;
 import org.testng.ITestResult;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Paths;
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.util.Optional;
 
-public class ScreenshotListener implements ITestListener {
+/**
+ * Captures one screenshot per main test case and prints PDF-aligned execution reports.
+ * Screenshots are taken in {@link #afterInvocation} so the browser is still open before
+ * {@code @AfterMethod} teardown in the Independent suite.
+ */
+public class ScreenshotListener implements ISuiteListener, ITestListener, IInvokedMethodListener {
+
+    private static final ThreadLocal<String> SCREENSHOT_PATH = new ThreadLocal<>();
+
+    @Override
+    public void onStart(ISuite suite) {
+        ScreenshotManager.prepareForSuite(suite.getName());
+    }
 
     @Override
     public void onTestStart(ITestResult result) {
-        System.out.println();
-        System.out.println("----------------------------------------------------------------");
-        System.out.println(" TEST START: " + describeTest(result));
-        System.out.println("----------------------------------------------------------------");
+        SCREENSHOT_PATH.remove();
+        String description = describeTest(result);
+        Optional<String> testCaseId = TestCaseReport.extractTestCaseId(description);
+
+        if (testCaseId.isPresent()) {
+            TestCaseReport.logTestStart(testCaseId.get(), description);
+        } else {
+            TestCaseReport.logAuxiliaryStep(description);
+        }
+    }
+
+    @Override
+    public void afterInvocation(IInvokedMethod method, ITestResult testResult) {
+        if (!method.isTestMethod()) {
+            return;
+        }
+
+        String description = describeTest(testResult);
+        Optional<String> testCaseId = TestCaseReport.extractTestCaseId(description);
+        if (testCaseId.isPresent()) {
+            SCREENSHOT_PATH.set(ScreenshotManager.captureTestCaseScreenshot(testCaseId.get()));
+        }
     }
 
     @Override
     public void onTestSuccess(ITestResult result) {
-        System.out.println(" TEST PASSED: " + describeTest(result));
+        finishTest(result, true);
     }
 
     @Override
     public void onTestFailure(ITestResult result) {
-        System.out.println(" TEST FAILED: " + describeTest(result));
-        captureFailureScreenshot(result);
+        finishTest(result, false);
+    }
+
+    private void finishTest(ITestResult result, boolean passed) {
+        String description = describeTest(result);
+        Optional<String> testCaseId = TestCaseReport.extractTestCaseId(description);
+
+        String screenshotPath = SCREENSHOT_PATH.get();
+        SCREENSHOT_PATH.remove();
+
+        if (testCaseId.isPresent()) {
+            TestCaseReport.logTestResult(result, testCaseId.get(), screenshotPath);
+        } else if (!passed) {
+            System.out.println(" AUXILIARY STEP FAILED: " + description);
+            if (result.getThrowable() != null && result.getThrowable().getMessage() != null) {
+                System.out.println("   • " + result.getThrowable().getMessage());
+            }
+        } else {
+            System.out.println(" AUXILIARY STEP PASSED: " + description);
+        }
     }
 
     private String describeTest(ITestResult result) {
@@ -40,28 +86,5 @@ public class ScreenshotListener implements ITestListener {
             return description;
         }
         return result.getName();
-    }
-
-    private void captureFailureScreenshot(ITestResult result) {
-        if (!DriverManager.isDriverInitialized()) {
-            System.err.println("[ScreenshotListener] Skipped failure screenshot — browser is not open.");
-            return;
-        }
-
-        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
-        String testName = result.getName();
-        String filePath = "screenshots/failures/" + testName + "_" + timestamp + ".png";
-
-        try {
-            Files.createDirectories(Paths.get("screenshots/failures"));
-            var screenshot = ((TakesScreenshot) DriverManager.getDriver())
-                    .getScreenshotAs(OutputType.FILE);
-            Files.copy(screenshot.toPath(), Paths.get(filePath));
-            System.out.println("[ScreenshotListener] Failure screenshot saved: " + filePath);
-        } catch (IOException e) {
-            System.err.println("[ScreenshotListener] Failed to capture screenshot: " + e.getMessage());
-        } catch (WebDriverException e) {
-            System.err.println("[ScreenshotListener] Skipped failure screenshot — browser session is no longer available.");
-        }
     }
 }

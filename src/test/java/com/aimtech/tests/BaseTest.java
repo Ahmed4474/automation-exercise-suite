@@ -1,13 +1,25 @@
 package com.aimtech.tests;
 
+import com.aimtech.utils.DriverManager;
 import com.aimtech.utils.StepLogger;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 
 /**
- * Base class for all tests. Browser lifecycle is managed by
- * {@link com.aimtech.listeners.BrowserSessionListener} so every test runs
- * in the same browser session from start to finish.
+ * Each test method runs in its own browser session for independent execution and reporting.
  */
 public abstract class BaseTest {
+
+    @BeforeMethod
+    public void setUp() {
+        StepLogger.resetStepCounter();
+        DriverManager.initDriver();
+    }
+
+    @AfterMethod(alwaysRun = true)
+    public void tearDown() {
+        DriverManager.quitDriver();
+    }
 
     protected void logCheckpoint(String description) {
         StepLogger.checkpoint(description);

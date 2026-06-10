@@ -1,8 +1,8 @@
 package com.aimtech.utils;
 
 /**
- * Holds credentials created during registration so later tests in the same
- * browser session can reuse the registered account.
+ * Shared execution context for credentials created during TC-REG-01.
+ * Holds credentials created during a test's own setup (e.g. TC-LOG-01, sequential TC-REG-01).
  */
 public final class TestSession {
 
