@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+
+<suite name="Automation Exercise Suite"
+       verbose="1"
+       preserve-order="true"
+       configfailurepolicy="continue">
+
+    <listeners>
+        <listener class-name="com.aimtech.listeners.BrowserSessionListener"/>
+        <listener class-name="com.aimtech.listeners.ScreenshotListener"/>
+    </listeners>
+
+    <!-- Single browser session: Registration → Cart → Login -->
+    <test name="End-to-End A to Z Flow">
+        <classes>
+            <class name="com.aimtech.tests.RegistrationTest"/>
+            <class name="com.aimtech.tests.CartTest"/>
+            <class name="com.aimtech.tests.LoginTest"/>
+        </classes>
+    </test>
+
+</suite>
