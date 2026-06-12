@@ -1,6 +1,6 @@
 package com.aimtech.tests.sequential;
 
-import com.aimtech.utils.StepLogger;
+
 
 /**
  * Base class for sequential end-to-end tests.
@@ -9,6 +9,6 @@ import com.aimtech.utils.StepLogger;
 public abstract class SequentialBaseTest {
 
     protected void logCheckpoint(String description) {
-        StepLogger.checkpoint(description);
+
     }
 }

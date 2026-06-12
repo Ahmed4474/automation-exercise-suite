@@ -22,12 +22,12 @@ public class RegistrationTest extends BaseTest {
 
         SignupLoginPage signupLoginPage = new SignupLoginPage(DriverManager.getDriver());
         signupLoginPage.enterSignupDetails(name, uniqueEmail);
-        logCheckpoint("TC-REG-02 — Sign Up Name and Email entered");
+
         signupLoginPage.clickSignup();
 
         RegisterPage registerPage = new RegisterPage(DriverManager.getDriver());
         registerPage.waitForAccountInformationForm();
-        logCheckpoint("TC-REG-02 — Account Information page loaded");
+
 
         registerPage.fillAllFieldsExceptPassword(
                 ConfigReader.get("valid.dob.day"),
@@ -60,7 +60,7 @@ public class RegistrationTest extends BaseTest {
                 registerPage.isOnAccountInfoPage(),
                 "TC-REG-02 FAILED: User should remain on the registration page."
         );
-        logCheckpoint("TC-REG-02 — Validation error displayed");
+
     }
 
     @Test(description = "TC-REG-01: Successful registration with valid data")
@@ -74,7 +74,7 @@ public class RegistrationTest extends BaseTest {
 
         SignupLoginPage signupLoginPage = new SignupLoginPage(DriverManager.getDriver());
         signupLoginPage.enterSignupDetails(name, uniqueEmail);
-        logCheckpoint("TC-REG-01 — Sign Up Name and Email entered");
+
         signupLoginPage.clickSignup();
 
         RegisterPage registerPage = new RegisterPage(DriverManager.getDriver());
@@ -102,7 +102,7 @@ public class RegistrationTest extends BaseTest {
                 "TC-REG-01 FAILED: Expected \"" + ExpectedMessages.registrationSuccess()
                         + "\" / \"" + ExpectedMessages.registrationSuccessful() + "\" was not displayed."
         );
-        logCheckpoint("TC-REG-01 — Registration success message");
+
 
         TestSession.setRegisteredUser(uniqueEmail, password, name);
     }
